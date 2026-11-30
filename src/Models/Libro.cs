@@ -2,32 +2,34 @@ using System;
 
 namespace system_books.Models
 {
-
-
     public class Libro
     {
-        public string Isbn { get; set; }
-        public string Titulo { get; set; }
-        public string Autor { get; set; }
+        public string Isbn { get; set; } = string.Empty;
+        public string Titulo { get; set; } = string.Empty;
+        public string Autor { get; set; } = string.Empty;
         public int AnioPublicacion { get; set; }
         public string Categoria { get; set; } = "General";
-
         public bool Disponible { get; set; }
 
         public Libro()
         {
             Disponible = true;
-            Categoria = "General"; 
+            Categoria = "General";
         }
 
         public Libro(string isbn, string titulo, string autor, int anioPublicacion)
+            : this(isbn, titulo, autor, anioPublicacion, "General")
+        {
+        }
+
+        public Libro(string isbn, string titulo, string autor, int anioPublicacion, string categoria)
         {
             Isbn = isbn;
             Titulo = titulo;
             Autor = autor;
             AnioPublicacion = anioPublicacion;
             Categoria = string.IsNullOrWhiteSpace(categoria) ? "General" : categoria;
-            Disponible = true; 
+            Disponible = true;
         }
 
         public string ResumenCorto()
@@ -46,5 +48,4 @@ namespace system_books.Models
             return ResumenCorto();
         }
     }
-
 }
