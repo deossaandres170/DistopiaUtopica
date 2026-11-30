@@ -581,35 +581,59 @@ namespace system_books
             Console.WriteLine("==================================================");
             Console.WriteLine(" PRUEBAS DE OBJETOS Y MODELOS (EV07) ");
             Console.WriteLine("==================================================\n");
-            // 1. Crear 2 Libros
+
+            // 1. Crear 2 Libros con categoría
             var libro1 = new Libro("978-0132350884", "Clean Code", "Robert C. Martin", 2008, "Programación");
             var libro2 = new Libro("978-0201616224", "The Pragmatic Programmer", "Andrew Hunt", 1999, "Ingeniería de Software");
+
+            Console.WriteLine("--- LIBROS DE PRUEBA ---");
+            Console.WriteLine(libro1.ResumenCorto());
+            Console.WriteLine(libro1.DetalleCompleto());
+            Console.WriteLine(libro2.ResumenCorto());
+            Console.WriteLine(libro2.DetalleCompleto());
+
             // 2. Crear 2 Usuarios
             Usuario usuario1 = new Usuario("10203040", "Ana María Gómez", "ana.gomez@email.com");
             Usuario usuario2 = new Usuario("50607080", "Carlos Pérez", "carlos.perez@email.com");
-            // 3. Crear 1 Préstamo
-            Prestamo prestamo1 = new Prestamo(1, libro1, usuario1);
-            // --- MOSTRAR INFORMACIÓN EN CONSOLA ---
-            Console.WriteLine("--- 1. RESÚMENES ---");
-            Console.WriteLine(libro1.ResumenCorto());
-            Console.WriteLine(libro2.ResumenCorto());
+
+            Console.WriteLine("\n--- USUARIOS DE PRUEBA ---");
             Console.WriteLine(usuario1.ResumenCorto());
-            Console.WriteLine(usuario2.ResumenCorto());
-            Console.WriteLine(prestamo1.ResumenCorto());
-            Console.WriteLine("\n--- 2. DETALLES COMPLETOS ---");
-            Console.WriteLine(libro1.DetalleCompleto());
-            Console.WriteLine(libro2.DetalleCompleto());
             Console.WriteLine(usuario1.DetalleCompleto());
+            Console.WriteLine(usuario2.ResumenCorto());
             Console.WriteLine(usuario2.DetalleCompleto());
+
+            // 3. Crear 1 Préstamo base
+            Prestamo prestamo1 = new Prestamo(1, libro1, usuario1);
+            Console.WriteLine("\n--- PRÉSTAMO INICIAL ---");
+            Console.WriteLine(prestamo1.ResumenCorto());
             Console.WriteLine(prestamo1.DetalleCompleto());
-            Console.WriteLine("\n--- 3. VALIDACIONES ESPECÍFICAS ---");
-            Console.WriteLine($"¿Libro 1 está disponible? -> {libro1.Disponible}");
-            Console.WriteLine($"¿Libro 2 está disponible? -> {libro2.Disponible}");
-            Console.WriteLine($"¿Usuario 1 está activo? -> {usuario1.Activo}");
-            Console.WriteLine($"Estado inicial del Préstamo -> {prestamo1.Estado}");
-            Console.WriteLine($"¿El préstamo está vencido? -> {prestamo1.EstaVencido()}");
-            Console.WriteLine($"Días transcurridos del préstamo -> {prestamo1.DiasTranscurridos()} días");
-            Console.WriteLine("\n==================================================");
+
+            // Caso 1: Préstamo de 10 días con fecha límite mañana -> EstaVencido() debe ser false
+            var prestamo10DiasLimiteManana = new Prestamo(
+                idPrestamo: 10,
+                libro: libro1,
+                usuario: usuario1,
+                fechaPrestamo: DateTime.Now.AddDays(-10),
+                fechaLimite: DateTime.Now.AddDays(1)
+            );
+
+            // Caso 2: Préstamo con fecha límite ayer -> EstaVencido() debe ser true
+            var prestamoLimiteAyer = new Prestamo(
+                idPrestamo: 11,
+                libro: libro2,
+                usuario: usuario2,
+                fechaPrestamo: DateTime.Now.AddDays(-8),
+                fechaLimite: DateTime.Now.AddDays(-1)
+            );
+
+            Console.WriteLine("\n--- PRUEBAS DE VENCIMIENTO (FechaLimite) ---");
+            Console.WriteLine("Préstamo 10 días (límite mañana):");
+            Console.WriteLine(prestamo10DiasLimiteManana.DetalleCompleto());
+            Console.WriteLine($"¿Está vencido? (Esperado: False) -> {prestamo10DiasLimiteManana.EstaVencido()}");
+
+            Console.WriteLine("\nPréstamo con límite ayer:");
+            Console.WriteLine(prestamoLimiteAyer.DetalleCompleto());
+            Console.WriteLine($"¿Está vencido? (Esperado: True) -> {prestamoLimiteAyer.EstaVencido()}");
         }
 
         // --- MÉTODO CON LAS PRUEBAS OBLIGATORIAS DE LA EV08 ---
