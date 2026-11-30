@@ -691,22 +691,25 @@ namespace system_books
             Console.WriteLine(" PRUEBAS DE SERVICIOS, LIST<T>, KPIs Y ARRAY VS LIST (EV08) ");
             Console.WriteLine("============================================================\n");
 
-            // 7. Comparación Array vs List
-            // Array: tamaño fijo al declararse; no permite agregar/quitar elementos dinámicamente.
-            string[] titulosArray = new string[2];
-            titulosArray[0] = "Cien años de soledad";
-            titulosArray[1] = "1984";
-
-            // List<T>: colección dinámica que crece o decrece automáticamente y soporta Add, Remove y LINQ.
-            List<string> titulosList = new List<string>();
-            titulosList.Add("Cien años de soledad");
-            titulosList.Add("1984");
-            titulosList.Add("El túnel");
-            titulosList.Remove("1984");
+            // --- 1. COMPARACIÓN ARRAY VS LIST ---
+            string[] librosArray = { "Cien años de soledad", "1984", "El túnel" };
+            List<string> librosList = new List<string>(librosArray);
 
             Console.WriteLine("--- 1. COMPARACIÓN ARRAY VS LIST ---");
-            Console.WriteLine($"Array fijo (Length): {titulosArray.Length} elementos.");
-            Console.WriteLine($"List<T> dinámica (Count): {titulosList.Count} elementos.");
+            Console.WriteLine($"Array inicial ({librosArray.Length} elementos, tamaño fijo): {string.Join(" | ", librosArray)}");
+            Console.WriteLine($"List<T> inicial ({librosList.Count} elementos, tamaño dinámico): {string.Join(" | ", librosList)}");
+
+            librosList.Add("Rayuela");
+            librosList.Remove("1984");
+
+            Console.WriteLine("Después de Add(\"Rayuela\") y Remove(\"1984\") en List<T>:");
+            Console.WriteLine($"  Array (longitud fija {librosArray.Length}): {string.Join(" | ", librosArray)}");
+            Console.WriteLine($"  List<T> (cantidad {librosList.Count}):   {string.Join(" | ", librosList)}");
+            Console.WriteLine("Conclusión: Array mantiene su capacidad fija; List<T> crece y reduce elementos en tiempo de ejecución.\n");
+
+            Console.WriteLine("--- 1. COMPARACIÓN ARRAY VS LIST ---");
+            Console.WriteLine($"Array fijo (Length): {librosArray.Length} elementos.");
+            Console.WriteLine($"List<T> dinámica (Count): {librosList.Count} elementos.");
             Console.WriteLine("Explicación: El Array tiene longitud fija definida al crearse; List<T> ajusta su tamaño dinámicamente y facilita búsquedas, ordenaciones y estadísticas.");
 
             // 8. Instanciar servicios y agregar datos de prueba
