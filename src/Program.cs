@@ -7,6 +7,9 @@ namespace system_books
 {
     class Program
     {
+        private static readonly LibroService _libroService = new LibroService();
+        private static readonly UsuarioService _usuarioService = new UsuarioService();
+        private static readonly PrestamoService _prestamoService = new PrestamoService();
         static void Main(string[] args)
         {
             MenuPrincipal();
@@ -113,15 +116,60 @@ namespace system_books
         }
         static void BuscarLibro()
         {
-            Console.WriteLine("Has seleccionado: Buscar libro");
+            Console.WriteLine("\n--- BUSCAR LIBRO POR ISBN ---");
+            Console.Write("Ingrese el ISBN: ");
+            string isbn = (Console.ReadLine() ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(isbn))
+            {
+                Console.WriteLine("Debe ingresar un ISBN válido.");
+                return;
+            }
+
+            var libro = _libroService.BuscarPorIsbn(isbn);
+            if (libro != null)
+            {
+                Console.WriteLine("Libro encontrado:");
+                Console.WriteLine(libro.DetalleCompleto());
+            }
+            else
+            {
+                Console.WriteLine($"No se encontró ningún libro con ISBN '{isbn}'.");
+            }
         }
         static void BuscarUsuario()
         {
-            Console.WriteLine("Has seleccionado: Buscar usuario");
+            Console.WriteLine("\n--- BUSCAR USUARIO POR DOCUMENTO ---");
+            Console.Write("Ingrese el número de documento: ");
+            string documento = (Console.ReadLine() ?? string.Empty).Trim();
+
+            if (string.IsNullOrWhiteSpace(documento))
+            {
+                Console.WriteLine("Debe ingresar un documento válido.");
+                return;
+            }
+
+            var usuario = _usuarioService.BuscarPorDocumento(documento);
+            if (usuario != null)
+            {
+                Console.WriteLine("Usuario encontrado:");
+                Console.WriteLine(usuario.DetalleCompleto());
+            }
+            else
+            {
+                Console.WriteLine($"No se encontró ningún usuario con documento '{documento}'.");
+            }
         }
         static void Reportes()
         {
-            Console.WriteLine("Has seleccionado: Reportes");
+            Console.WriteLine("\n==================================================");
+            Console.WriteLine(" REPORTES Y ESTADÍSTICAS DEL SISTEMA ");
+            Console.WriteLine("==================================================");
+
+            Console.WriteLine($"Libros    -> Total: {_libroService.ObtenerTotalLibros()} | Disponibles: {_libroService.ObtenerLibrosDisponibles()} | Prestados: {_libroService.ObtenerLibrosPrestados()}");
+            Console.WriteLine($"Usuarios  -> Total: {_usuarioService.ObtenerTotalUsuarios()} | Activos: {_usuarioService.ObtenerUsuariosActivos()} | Inactivos: {_usuarioService.ObtenerUsuariosInactivos()}");
+            Console.WriteLine($"Préstamos -> Total: {_prestamoService.ObtenerTotalPrestamos()} | Activos: {_prestamoService.ObtenerPrestamosActivos()} | Vencidos: {_prestamoService.ObtenerPrestamosVencidos()} | Devueltos: {_prestamoService.ObtenerPrestamosDevueltos()}");
+            Console.WriteLine($"Promedio días de préstamo: {_prestamoService.ObtenerPromedioDiasPrestamo():F1} días");
         }
         static void GuardarDatos()
         {
@@ -134,6 +182,16 @@ namespace system_books
         static void ReiniciarDatos()
         {
             Console.WriteLine("Has seleccionado: Reiniciar datos ");
+        }
+        static int LeerOpcion()
+        {
+            string? entrada = Console.ReadLine()?.Trim();
+            if (int.TryParse(entrada, out int opcion))
+            {
+                return opcion;
+            }
+
+            return -1;
         }
         static void MenuPrincipal()
         {
@@ -150,18 +208,9 @@ namespace system_books
                 Console.WriteLine("7. Ejecutar Pruebas de Objetos (Evidencia EV07)");
                 Console.WriteLine("8. Ejecutar Pruebas de Servicios, List<T>, KPIs y Array vs List (Evidencia EV08)");
                 Console.Write("Selecciona una opción: ");
+
                 Opcion = LeerOpcion();
 
-                static int LeerOpcion()
-                {
-                    string? entrada = Console.ReadLine();
-                    if (int.TryParse(entrada, out int opcion))
-                    {
-                        return opcion;
-                    }
-
-                    return -1; // Al no coincidir con ninguna opción válida, activará tu método Default()
-                }
                 switch (Opcion)
                 {
                     case 1:
@@ -196,10 +245,8 @@ namespace system_books
                                         Console.WriteLine("3. Listar disponibles");
                                         Console.WriteLine("4. Listar prestados");
                                         Console.Write("Selecciona una opción: ");
+
                                         Opcion = LeerOpcion();
-
-                                        LeerOpcion();
-
 
                                         switch (Opcion)
                                         {
