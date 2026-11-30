@@ -582,8 +582,8 @@ namespace system_books
             Console.WriteLine(" PRUEBAS DE OBJETOS Y MODELOS (EV07) ");
             Console.WriteLine("==================================================\n");
             // 1. Crear 2 Libros
-            Libro libro1 = new Libro("978-0143127741", "Cien años de soledad", "Gabriel García Márquez", 1967);
-            Libro libro2 = new Libro("978-0451524935", "1984", "George Orwell", 1949);
+            var libro1 = new Libro("978-0132350884", "Clean Code", "Robert C. Martin", 2008, "Programación");
+            var libro2 = new Libro("978-0201616224", "The Pragmatic Programmer", "Andrew Hunt", 1999, "Ingeniería de Software");
             // 2. Crear 2 Usuarios
             Usuario usuario1 = new Usuario("10203040", "Ana María Gómez", "ana.gomez@email.com");
             Usuario usuario2 = new Usuario("50607080", "Carlos Pérez", "carlos.perez@email.com");
