@@ -52,10 +52,16 @@ namespace system_books.Models
 
         public bool EstaVencido()
         {
-            if (Estado == EstadoPrestamo.Devuelto || FechaDevolucion.HasValue)
+            if (Estado == EstadoPrestamo.Devuelto)
+            {
                 return false;
+            }
 
-            return DateTime.Now > FechaLimite;
+            DateTime fechaVencimiento = FechaLimite != default
+            ? FechaLimite
+            : FechaPrestamo.AddDays(7);
+
+            return DateTime.Now > fechaVencimiento;
         }
 
         public int DiasTranscurridos()
