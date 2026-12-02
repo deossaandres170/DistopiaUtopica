@@ -44,150 +44,373 @@ namespace system_books
         {
             Console.WriteLine("Opción no válida. Inténtalo de nuevo.");
         }
+                static string LeerTexto(string mensaje)
+        {
+            Console.Write(mensaje);
+            return (Console.ReadLine() ?? string.Empty).Trim();
+        }
+
+        static int LeerEntero(string mensaje, int porDefecto = -1)
+        {
+            Console.Write(mensaje);
+            string entrada = (Console.ReadLine() ?? string.Empty).Trim();
+            if (string.IsNullOrEmpty(entrada) && porDefecto != -1)
+                return porDefecto;
+
+            return int.TryParse(entrada, out int valor) ? valor : -1;
+        }
+
+        static void MostrarError(Exception ex)
+        {
+            if (ex is SqliteException sqliteEx && sqliteEx.SqliteErrorCode == 19)
+                Console.WriteLine("Error de restricción en SQLite (código 19): registro duplicado o restricción de integridad.");
+            else
+                Console.WriteLine($"Aviso controlado: {ex.Message}");
+        }
+
         static void RegistrarLibro()
         {
-            Console.WriteLine("Has seleccionado: Registrar Libro");
+            try
+            {
+                string isbn = LeerTexto("ISBN: ");
+                string titulo = LeerTexto("Título: ");
+                string autor = LeerTexto("Autor: ");
+                int anio = LeerEntero("Año: ");
+                string categoria = LeerTexto("Categoría (Enter para 'General'): ");
+                if (string.IsNullOrWhiteSpace(categoria)) categoria = "General";
+
+                _libroService.AgregarLibro(new Libro(isbn, titulo, autor, anio, categoria));
+                Console.WriteLine("Libro registrado correctamente.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
-        static void ListarTodos()
+
+                static void ListarTodos()
         {
-            Console.WriteLine("Has seleccionado: Listar todos");
+            try
+            {
+                var libros = _libroService.ObtenerTodos();
+                Console.WriteLine($"\n--- TODOS LOS LIBROS ({libros.Count}) ---");
+                if (libros.Count == 0)
+                {
+                    Console.WriteLine("No hay libros registrados.");
+                    return;
+                }
+
+                foreach (var l in libros)
+                {
+                    Console.WriteLine($"[ID: {l.Id}] {l.ResumenCorto()} | Disponible: {(l.Disponible ? "Sí" : "No")}");
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
+            }
         }
-        static void ListarDisponibles()
+
+
+                static void ListarDisponibles()
         {
-            Console.WriteLine("Has seleccionado: Listar disponibles");
+            try
+            {
+                var libros = _libroService.ObtenerTodos().FindAll(l => l.Disponible);
+                Console.WriteLine($"\n--- LIBROS DISPONIBLES ({libros.Count}) ---");
+                if (libros.Count == 0)
+                {
+                    Console.WriteLine("No hay libros disponibles.");
+                    return;
+                }
+
+                foreach (var l in libros)
+                {
+                    Console.WriteLine($"[ID: {l.Id}] {l.ResumenCorto()}");
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
+            }
         }
+
         static void ListarLibrosPrestados()
         {
-            Console.WriteLine("Has seleccionado: Listar prestamos");
+            try
+            {
+                var libros = _libroService.ObtenerTodos().FindAll(l => !l.Disponible);
+                Console.WriteLine($"\n--- LIBROS PRESTADOS ({libros.Count}) ---");
+                if (libros.Count == 0)
+                {
+                    Console.WriteLine("No hay libros prestados.");
+                    return;
+                }
+
+                foreach (var l in libros)
+                {
+                    Console.WriteLine($"[ID: {l.Id}] {l.ResumenCorto()}");
+                }
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
+            }
         }
+
         static void VerDetallePorID()
         {
-            Console.WriteLine("Has seleccionado: Ver detalle (por ID/ISBN)");
+            try
+            {
+                string isbn = LeerTexto("ISBN: ");
+                var libro = _libroService.BuscarPorIsbn(isbn);
+                Console.WriteLine(libro != null ? libro.DetalleCompleto() : "Libro no encontrado.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EditarTitulo()
         {
-            Console.WriteLine("Has seleccionado: Editar Título");
+            try
+            {
+                var libro = _libroService.BuscarPorIsbn(LeerTexto("ISBN del libro: "));
+                if (libro == null) { Console.WriteLine("Libro no encontrado."); return; }
+                string nuevo = LeerTexto("Nuevo título: ");
+                if (!string.IsNullOrWhiteSpace(nuevo)) libro.Titulo = nuevo;
+                Console.WriteLine(_libroRepository.Actualizar(libro) ? "Título actualizado." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EditarAutor()
         {
-            Console.WriteLine("Has seleccionado: Editar Autor");
+            try
+            {
+                var libro = _libroService.BuscarPorIsbn(LeerTexto("ISBN del libro: "));
+                if (libro == null) { Console.WriteLine("Libro no encontrado."); return; }
+                string nuevo = LeerTexto("Nuevo autor: ");
+                if (!string.IsNullOrWhiteSpace(nuevo)) libro.Autor = nuevo;
+                Console.WriteLine(_libroRepository.Actualizar(libro) ? "Autor actualizado." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EditarAño()
         {
-            Console.WriteLine("Has seleccionado: Editar Año / Categoría");
+            try
+            {
+                var libro = _libroService.BuscarPorIsbn(LeerTexto("ISBN del libro: "));
+                if (libro == null) { Console.WriteLine("Libro no encontrado."); return; }
+                int nuevoAnio = LeerEntero("Nuevo año: ", libro.AnioPublicacion);
+                string nuevaCat = LeerTexto("Nueva categoría (Enter para mantener): ");
+                if (nuevoAnio > 0) libro.AnioPublicacion = nuevoAnio;
+                if (!string.IsNullOrWhiteSpace(nuevaCat)) libro.Categoria = nuevaCat;
+                Console.WriteLine(_libroRepository.Actualizar(libro) ? "Libro actualizado." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EliminarLibro()
         {
-            Console.WriteLine("Has seleccionado: Eliminar libro");
+            try
+            {
+                string isbn = LeerTexto("ISBN del libro a eliminar: ");
+                Console.WriteLine(_libroService.EliminarLibro(isbn) ? "Libro eliminado." : "No se encontró el libro.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void RegistrarUsuario()
         {
-            Console.WriteLine("Has seleccionado: Registrar Usuario");
+            try
+            {
+                string doc = LeerTexto("Documento: ");
+                string nombre = LeerTexto("Nombre: ");
+                string correo = LeerTexto("Correo: ");
+                _usuarioService.AgregarUsuario(new Usuario(doc, nombre, correo));
+                Console.WriteLine("Usuario registrado correctamente.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void ListarUsuarios()
         {
-            Console.WriteLine("Has seleccionado: Listar Usuarios");
+            try
+            {
+                foreach (var u in _usuarioService.ObtenerTodos())
+                    Console.WriteLine($"{u.ResumenCorto()} | Activo: {(u.Activo ? "Sí" : "No")}");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void VerdDetalleUsuarioPorID()
         {
-            Console.WriteLine("Has seleccionado: Ver detalle de usuario (por ID/ documento) ");
+            try
+            {
+                var u = _usuarioService.BuscarPorDocumento(LeerTexto("Documento: "));
+                Console.WriteLine(u != null ? u.DetalleCompleto() : "Usuario no encontrado.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EditarNombre()
         {
-            Console.WriteLine("Has seleccionado: Editar nombre ");
+            try
+            {
+                var u = _usuarioService.BuscarPorDocumento(LeerTexto("Documento: "));
+                if (u == null) { Console.WriteLine("Usuario no encontrado."); return; }
+                string nuevo = LeerTexto("Nuevo nombre: ");
+                if (!string.IsNullOrWhiteSpace(nuevo)) u.Nombre = nuevo;
+                Console.WriteLine(_usuarioRepository.Actualizar(u) ? "Nombre actualizado." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EditarContacto()
         {
-            Console.WriteLine("Has seleccionado: Editar contacto ");
+            try
+            {
+                var u = _usuarioService.BuscarPorDocumento(LeerTexto("Documento: "));
+                if (u == null) { Console.WriteLine("Usuario no encontrado."); return; }
+                string nuevo = LeerTexto("Nuevo correo: ");
+                if (!string.IsNullOrWhiteSpace(nuevo)) u.Correo = nuevo;
+                Console.WriteLine(_usuarioRepository.Actualizar(u) ? "Correo actualizado." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void ActivarDesactivar()
         {
-            Console.WriteLine("Has seleccionado: Activar/Desacticar ");
+            try
+            {
+                var u = _usuarioService.BuscarPorDocumento(LeerTexto("Documento: "));
+                if (u == null) { Console.WriteLine("Usuario no encontrado."); return; }
+                u.Activo = !u.Activo;
+                Console.WriteLine(_usuarioRepository.Actualizar(u) ? $"Estado cambiado a {(u.Activo ? "Activo" : "Inactivo")}." : "No se pudo actualizar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void EliminarUsuario()
         {
-            Console.WriteLine("Has seleccionado: Eliminar usuario ");
+            try
+            {
+                string doc = LeerTexto("Documento del usuario a eliminar: ");
+                using var conn = _database.GetConnection();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = "SELECT id FROM usuarios WHERE documento = $doc;";
+                cmd.Parameters.AddWithValue("$doc", doc);
+                object? rawId = cmd.ExecuteScalar();
+                if (rawId == null || rawId == DBNull.Value) { Console.WriteLine("Usuario no encontrado."); return; }
+                Console.WriteLine(_usuarioRepository.Eliminar(Convert.ToInt64(rawId)) ? "Usuario eliminado." : "No se pudo eliminar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void CrearPrestamo()
         {
-            Console.WriteLine("Has seleccionado: Crear prestamo ");
+            try
+            {
+                string isbn = LeerTexto("ISBN del libro: ");
+                string doc = LeerTexto("Documento del usuario: ");
+                int dias = LeerEntero("Días de préstamo (Enter para 7): ", 7);
+                if (dias <= 0) dias = 7;
+
+                var libro = _libroService.BuscarPorIsbn(isbn) ?? throw new EntidadNoEncontradaException("Libro no encontrado.");
+                var usuario = _usuarioService.BuscarPorDocumento(doc) ?? throw new EntidadNoEncontradaException("Usuario no encontrado.");
+                var inicio = DateTime.Now;
+                var prestamo = new Prestamo(0, libro, usuario, inicio, inicio.AddDays(dias), null, EstadoPrestamo.Activo);
+
+                _prestamoService.AgregarPrestamo(prestamo);
+                Console.WriteLine($"Préstamo #{prestamo.IdPrestamo} creado.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void PrestamosListarTodos()
         {
-            Console.WriteLine("Has seleccionado: Listar todos los prestamos ");
+            try
+            {
+                foreach (var p in _prestamoService.ObtenerTodos())
+                    Console.WriteLine($"ID: {p.IdPrestamo} | {p.LibroPrestado.Titulo} -> {p.UsuarioPrestatario.Nombre} | {p.Estado}");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void PrestamosListarActivos()
         {
-            Console.WriteLine("Has seleccionado: Listar los prestamos activos ");
+            try
+            {
+                foreach (var p in _prestamoService.BuscarPorEstado(EstadoPrestamo.Activo))
+                    Console.WriteLine($"ID: {p.IdPrestamo} | {p.LibroPrestado.Titulo} -> {p.UsuarioPrestatario.Nombre} | Límite: {p.FechaLimite:yyyy-MM-dd}");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void PreestamosListarCerrados()
         {
-            Console.WriteLine("Has seleccionado: Listar los prestamos cerrados o (devueltos)");
+            try
+            {
+                foreach (var p in _prestamoService.BuscarPorEstado(EstadoPrestamo.Devuelto))
+                    Console.WriteLine($"ID: {p.IdPrestamo} | {p.LibroPrestado.Titulo} -> {p.UsuarioPrestatario.Nombre} | Devuelto");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
-        static void RegistrarDevolucion()
-        {
-            Console.WriteLine("Has seleccionado: Registrar devolución ");
-        }
-        static void ElliminarPrestamo()
-        {
-            Console.WriteLine("Has seleccionado: Eliminar prestamos ");
-        }
+
         static void VerDetallePrestamoPorID()
         {
-            Console.WriteLine("Has seleccionado: Ver detalle de prestamo por (ID) ");
+            try
+            {
+                var p = _prestamoService.BuscarPorId(LeerEntero("ID del préstamo: "));
+                Console.WriteLine(p != null ? p.DetalleCompleto() : "Préstamo no encontrado.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
+        static void RegistrarDevolucion()
+        {
+            try
+            {
+                int id = LeerEntero("ID del préstamo a devolver: ");
+                Console.WriteLine(_prestamoService.DevolverPrestamo(id, DateTime.Now) ? "Devolución registrada." : "No se pudo devolver.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
+
+        static void ElliminarPrestamo()
+        {
+            try
+            {
+                int id = LeerEntero("ID del préstamo a eliminar: ");
+                Console.WriteLine(_prestamoService.EliminarPrestamo(id) ? "Préstamo eliminado." : "No se pudo eliminar.");
+            }
+            catch (Exception ex) { MostrarError(ex); }
+        }
+
         static void BuscarLibro()
         {
-            Console.WriteLine("\n--- BUSCAR LIBRO POR ISBN ---");
-            Console.Write("Ingrese el ISBN: ");
-            string isbn = (Console.ReadLine() ?? string.Empty).Trim();
-
-            if (string.IsNullOrWhiteSpace(isbn))
+            try
             {
-                Console.WriteLine("Debe ingresar un ISBN válido.");
-                return;
+                string isbn = LeerTexto("Ingrese el ISBN: ");
+                var libro = _libroService.BuscarPorIsbn(isbn);
+                Console.WriteLine(libro != null ? libro.DetalleCompleto() : $"No se encontró libro con ISBN '{isbn}'.");
             }
-
-            var libro = _libroService.BuscarPorIsbn(isbn);
-            if (libro != null)
-            {
-                Console.WriteLine("Libro encontrado:");
-                Console.WriteLine(libro.DetalleCompleto());
-            }
-            else
-            {
-                Console.WriteLine($"No se encontró ningún libro con ISBN '{isbn}'.");
-            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void BuscarUsuario()
         {
-            Console.WriteLine("\n--- BUSCAR USUARIO POR DOCUMENTO ---");
-            Console.Write("Ingrese el número de documento: ");
-            string documento = (Console.ReadLine() ?? string.Empty).Trim();
-
-            if (string.IsNullOrWhiteSpace(documento))
+            try
             {
-                Console.WriteLine("Debe ingresar un documento válido.");
-                return;
+                string documento = LeerTexto("Ingrese el número de documento: ");
+                var usuario = _usuarioService.BuscarPorDocumento(documento);
+                Console.WriteLine(usuario != null ? usuario.DetalleCompleto() : $"No se encontró usuario con documento '{documento}'.");
             }
-
-            var usuario = _usuarioService.BuscarPorDocumento(documento);
-            if (usuario != null)
-            {
-                Console.WriteLine("Usuario encontrado:");
-                Console.WriteLine(usuario.DetalleCompleto());
-            }
-            else
-            {
-                Console.WriteLine($"No se encontró ningún usuario con documento '{documento}'.");
-            }
+            catch (Exception ex) { MostrarError(ex); }
         }
+
         static void Reportes()
         {
             Console.WriteLine("\n==================================================");
             Console.WriteLine(" REPORTES Y ESTADÍSTICAS DEL SISTEMA ");
             Console.WriteLine("==================================================");
-
             Console.WriteLine($"Libros    -> Total: {_libroService.ObtenerTotalLibros()} | Disponibles: {_libroService.ObtenerLibrosDisponibles()} | Prestados: {_libroService.ObtenerLibrosPrestados()}");
             Console.WriteLine($"Usuarios  -> Total: {_usuarioService.ObtenerTotalUsuarios()} | Activos: {_usuarioService.ObtenerUsuariosActivos()} | Inactivos: {_usuarioService.ObtenerUsuariosInactivos()}");
             Console.WriteLine($"Préstamos -> Total: {_prestamoService.ObtenerTotalPrestamos()} | Activos: {_prestamoService.ObtenerPrestamosActivos()} | Vencidos: {_prestamoService.ObtenerPrestamosVencidos()} | Devueltos: {_prestamoService.ObtenerPrestamosDevueltos()}");
@@ -195,16 +418,37 @@ namespace system_books
         }
         static void GuardarDatos()
         {
-            Console.WriteLine("Has seleccionado: Guardar datos");
+            Console.WriteLine($"Los datos ya se guardan automáticamente en SQLite ({_database.DbPath}).");
         }
+
         static void CargarDatos()
         {
-            Console.WriteLine("Has seleccionado: Cargar datos");
+            _database.Initialize();
+            Console.WriteLine($"Datos sincronizados desde SQLite ({_database.DbPath}).");
         }
+
         static void ReiniciarDatos()
         {
-            Console.WriteLine("Has seleccionado: Reiniciar datos ");
+            try
+            {
+                using var conn = _database.GetConnection();
+                using var cmd = conn.CreateCommand();
+                cmd.CommandText = @"
+                    PRAGMA foreign_keys = OFF;
+                    DELETE FROM prestamos;
+                    DELETE FROM usuarios;
+                    DELETE FROM libros;
+                    DELETE FROM sqlite_sequence WHERE name IN ('prestamos', 'usuarios', 'libros');
+                    PRAGMA foreign_keys = ON;";
+                cmd.ExecuteNonQuery();
+            }
+            catch (Exception ex)
+            {
+                MostrarError(ex);
+            }
         }
+
+
         static int LeerOpcion()
         {
             string? entrada = Console.ReadLine()?.Trim();
