@@ -142,5 +142,32 @@ namespace DistopiaUtopica.Services
                 .OrderBy(p => p.FechaLimite != default ? p.FechaLimite : p.FechaPrestamo.AddDays(7))
                 .ToList();
         }
+
+                public bool DevolverPrestamo(int idPrestamo, DateTime? fechaDevolucion = null)
+        {
+            var prestamo = _repositorio.ObtenerPorId(idPrestamo);
+            if (prestamo == null)
+                throw new EntidadNoEncontradaException($"No existe un préstamo con ID {idPrestamo}.");
+
+            if (prestamo.Estado == EstadoPrestamo.Devuelto)
+                throw new DatosInvalidosException($"El préstamo #{idPrestamo} ya fue devuelto anteriormente.");
+
+            DateTime fechaDev = fechaDevolucion ?? DateTime.Now;
+
+            try
+            {
+                bool devuelto = _repositorio.DevolverPrestamoTransaccional(idPrestamo, fechaDev);
+                if (devuelto && prestamo.LibroPrestado != null)
+                {
+                    prestamo.LibroPrestado.Disponible = true;
+                }
+                return devuelto;
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+            {
+                throw new DatosInvalidosException("No se pudo registrar la devolución por restricción de integridad en SQLite.");
+            }
+        }
+
     }
 }
