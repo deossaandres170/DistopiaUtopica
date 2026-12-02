@@ -58,6 +58,7 @@ namespace DistopiaUtopica.Data
                     titulo TEXT NOT NULL CHECK(length(trim(titulo)) > 0),
                     autor TEXT NOT NULL CHECK(length(trim(autor)) > 0),
                     anio INTEGER NOT NULL CHECK(anio > 0),
+                    categoria TEXT NOT NULL DEFAULT 'General' CHECK(length(trim(categoria)) > 0),
                     disponible INTEGER NOT NULL DEFAULT 1 CHECK(disponible IN (0, 1))
                 ) STRICT;
 
@@ -65,6 +66,7 @@ namespace DistopiaUtopica.Data
                     id INTEGER PRIMARY KEY,
                     documento TEXT NOT NULL UNIQUE CHECK(length(trim(documento)) > 0),
                     nombre TEXT NOT NULL CHECK(length(trim(nombre)) > 0),
+                    correo TEXT NOT NULL DEFAULT '' CHECK(length(trim(correo)) > 0),
                     activo INTEGER NOT NULL DEFAULT 1 CHECK(activo IN (0, 1))
                 ) STRICT;
 
