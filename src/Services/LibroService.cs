@@ -1,63 +1,123 @@
 using System;
 using System.Collections.Generic;
 using System.Linq;
+using Microsoft.Data.Sqlite;
+using DistopiaUtopica.Repositories;
 using system_books.Models;
 
 namespace DistopiaUtopica.Services
 {
     public class LibroService
     {
-        public int ObtenerTotalLibros() => libros.Count;
-        public int ObtenerLibrosDisponibles() => libros.Count(l => l.Disponible);
-        public int ObtenerLibrosPrestados() => libros.Count(l => !l.Disponible);
-        private List<Libro> libros = new List<Libro>();
+        private readonly ILibroRepository _repositorio;
 
-        // 3. Operaciones básicas
+        public LibroService(ILibroRepository repositorio)
+        {
+            _repositorio = repositorio ?? throw new ArgumentNullException(nameof(repositorio));
+        }
+
+        // KPIs (total y disponibles resueltos con ExecuteScalar en el repositorio)
+        public int ObtenerTotalLibros() => _repositorio.ContarTotal();
+
+        public int ObtenerLibrosDisponibles() => _repositorio.ContarDisponibles();
+
+        public int ObtenerLibrosPrestados() => _repositorio.ObtenerTodos().Count(l => !l.Disponible);
+
+        // Operaciones CRUD persistentes
         public void AgregarLibro(Libro libro)
         {
-            libros.Add(libro);
+            if (libro == null)
+                throw new DatosInvalidosException("El libro no puede ser nulo.");
+            if (string.IsNullOrWhiteSpace(libro.Isbn))
+                throw new DatosInvalidosException("El ISBN es obligatorio.");
+            if (string.IsNullOrWhiteSpace(libro.Titulo))
+                throw new DatosInvalidosException("El título es obligatorio.");
+            if (string.IsNullOrWhiteSpace(libro.Autor))
+                throw new DatosInvalidosException("El autor es obligatorio.");
+            if (libro.AnioPublicacion <= 0)
+                throw new DatosInvalidosException("El año de publicación debe ser mayor que cero.");
+
+            try
+            {
+                _repositorio.Crear(libro);
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+            {
+                throw new DatosInvalidosException($"Ya existe un libro registrado con el ISBN '{libro.Isbn}'.");
+            }
         }
 
         public bool EliminarLibro(string isbn)
         {
+            if (string.IsNullOrWhiteSpace(isbn))
+                return false;
+
             var libro = BuscarPorIsbn(isbn);
-            if (libro != null)
+            if (libro == null)
+                return false;
+
+            try
             {
-                return libros.Remove(libro);
+                return _repositorio.Eliminar(libro.Id);
             }
-            return false;
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+            {
+                throw new InvalidOperationException("No se puede eliminar el libro porque tiene préstamos asociados.");
+            }
         }
 
         public List<Libro> ObtenerTodos()
         {
-            return libros;
+            return _repositorio.ObtenerTodos().ToList();
         }
 
-        // 4. Búsquedas (por ISBN, título o autor)
+        // Búsquedas (por ISBN, título o autor)
         public Libro? BuscarPorIsbn(string isbn)
         {
-            return libros.FirstOrDefault(l => l.Isbn.Equals(isbn, StringComparison.OrdinalIgnoreCase));
+            if (string.IsNullOrWhiteSpace(isbn))
+                return null;
+
+            var directo = _repositorio.ObtenerPorIsbn(isbn.Trim());
+            if (directo != null)
+                return directo;
+
+            return _repositorio.ObtenerTodos()
+                .FirstOrDefault(l => l.Isbn.Equals(isbn.Trim(), StringComparison.OrdinalIgnoreCase));
         }
 
         public List<Libro> BuscarPorTitulo(string titulo)
         {
-            return libros.Where(l => l.Titulo.Contains(titulo, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (string.IsNullOrWhiteSpace(titulo))
+                return new List<Libro>();
+
+            return _repositorio.ObtenerTodos()
+                .Where(l => l.Titulo.Contains(titulo, StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
         public List<Libro> BuscarPorAutor(string autor)
         {
-            return libros.Where(l => l.Autor.Contains(autor, StringComparison.OrdinalIgnoreCase)).ToList();
+            if (string.IsNullOrWhiteSpace(autor))
+                return new List<Libro>();
+
+            return _repositorio.ObtenerTodos()
+                .Where(l => l.Autor.Contains(autor, StringComparison.OrdinalIgnoreCase))
+                .ToList();
         }
 
-        // 5. Ordenación (por título o año)
+        // Ordenación (por título o año)
         public List<Libro> OrdenarPorTitulo()
         {
-            return libros.OrderBy(l => l.Titulo).ToList();
+            return _repositorio.ObtenerTodos()
+                .OrderBy(l => l.Titulo)
+                .ToList();
         }
 
         public List<Libro> OrdenarPorAnio()
         {
-            return libros.OrderBy(l => l.AnioPublicacion).ToList(); // Ajusta al nombre exacto de tu propiedad Año
+            return _repositorio.ObtenerTodos()
+                .OrderBy(l => l.AnioPublicacion)
+                .ToList();
         }
     }
 }

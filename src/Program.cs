@@ -2,18 +2,40 @@
 using System.Collections.Generic;
 using system_books.Models;
 using DistopiaUtopica.Services; // Ajusta si usaste otro namespace en tu carpeta Services
+using DistopiaUtopica.Data;
+using DistopiaUtopica.Repositories;
+using Microsoft.Data.Sqlite;
+
 
 namespace system_books
 {
     class Program
     {
-        private static readonly LibroService _libroService = new LibroService();
-        private static readonly UsuarioService _usuarioService = new UsuarioService();
-        private static readonly PrestamoService _prestamoService = new PrestamoService();
+        private static readonly Database _database = new Database();
+        private static readonly ILibroRepository _libroRepository = new LibroRepository(_database);
+        private static readonly IUsuarioRepository _usuarioRepository = new UsuarioRepository(_database);
+        private static readonly IPrestamoRepository _prestamoRepository = new PrestamoRepository(_database);
+
+        private static readonly LibroService _libroService = new LibroService(_libroRepository);
+        private static readonly UsuarioService _usuarioService = new UsuarioService(_usuarioRepository);
+        private static readonly PrestamoService _prestamoService = new PrestamoService(_prestamoRepository, _libroRepository, _usuarioRepository);
         static void Main(string[] args)
         {
-            MenuPrincipal();
+            try
+            {
+                _database.Initialize();
+                MenuPrincipal();
+            }
+            catch (SqliteException ex) when (ex.SqliteErrorCode == 19)
+            {
+                Console.WriteLine($"Error de restricción en la base de datos SQLite (código 19): {ex.Message}");
+            }
+            catch (Exception ex)
+            {
+                Console.WriteLine($"Error controlado en la aplicación: {ex.Message}");
+            }
         }
+
         static void MensajeVolverMenuAnterior()
         {
             Console.WriteLine("Regresando Al Menú Anterior...");
@@ -713,9 +735,11 @@ namespace system_books
             Console.WriteLine("Explicación: El Array tiene longitud fija definida al crearse; List<T> ajusta su tamaño dinámicamente y facilita búsquedas, ordenaciones y estadísticas.");
 
             // 8. Instanciar servicios y agregar datos de prueba
-            LibroService libroService = new LibroService();
-            UsuarioService usuarioService = new UsuarioService();
-            PrestamoService prestamoService = new PrestamoService();
+            _database.Initialize();
+            var libroService = new LibroService(_libroRepository);
+            var usuarioService = new UsuarioService(_usuarioRepository);
+            var prestamoService = new PrestamoService(_prestamoRepository, _libroRepository, _usuarioRepository);
+
 
             Libro libro1 = new Libro("978-0143127741", "Cien años de soledad", "Gabriel García Márquez", 1967);
             Libro libro2 = new Libro("978-0451524935", "1984", "George Orwell", 1949);
